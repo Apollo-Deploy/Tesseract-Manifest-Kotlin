@@ -160,7 +160,10 @@ internal object ManifestBuilder {
             if (config.queryParams.isNotEmpty()) put("querystring", parameterObject(config.queryParams))
             if (config.headerParams.isNotEmpty()) put("headers", parameterObject(config.headerParams))
 
-            config.requestBodyType?.let { put("body", extractor.schemaFor(it)) }
+            when {
+                config.multipartFiles.isNotEmpty() -> put("body", multipartBody(config.multipartFiles))
+                config.requestBodyType != null -> put("body", extractor.schemaFor(config.requestBodyType))
+            }
 
             if (config.responses.isNotEmpty()) {
                 put(
@@ -178,7 +181,11 @@ internal object ManifestBuilder {
             }
 
             val contentTypes = config.consumes.ifEmpty {
-                config.requestBodyType?.let { config.transport.contentType }?.let(::listOf).orEmpty()
+                if (config.requestBodyType != null || config.multipartFiles.isNotEmpty()) {
+                    config.transport.contentType?.let(::listOf).orEmpty()
+                } else {
+                    emptyList()
+                }
             }
             if (contentTypes.isNotEmpty()) {
                 put("consumes", JsonArray(contentTypes.map(::JsonPrimitive)))
@@ -186,6 +193,30 @@ internal object ManifestBuilder {
             if (config.produces.isNotEmpty()) {
                 put("produces", JsonArray(config.produces.map(::JsonPrimitive)))
             }
+        }
+
+    private fun multipartBody(files: Map<String, MultipartFileSpec>): JsonObject =
+        buildJsonObject {
+            put("type", "object")
+            put(
+                "properties",
+                buildJsonObject {
+                    files.forEach { (name, spec) ->
+                        put(
+                            name,
+                            buildJsonObject {
+                                put("type", "string")
+                                put("format", "binary")
+                                spec.description?.takeIf(String::isNotBlank)?.let {
+                                    put("description", it)
+                                }
+                            },
+                        )
+                    }
+                },
+            )
+            val required = files.filterValues(MultipartFileSpec::required).keys
+            if (required.isNotEmpty()) put("required", JsonArray(required.map(::JsonPrimitive)))
         }
 
     private fun parameterObject(

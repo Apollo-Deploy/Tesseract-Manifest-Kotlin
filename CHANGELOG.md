@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.0
+
+- Add typed multipart binary file declarations through `multipartFile`.
+
 ## 1.0.5
 
 - Treat `kotlinx.serialization.json.JsonElement` and related JSON node types as transport JSON values.

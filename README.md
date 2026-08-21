@@ -28,7 +28,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.apollodeploy:tesseract-ktor-manifest:1.0.5")
+    implementation("com.apollodeploy:tesseract-ktor-manifest:1.2.0")
 }
 ```
 
@@ -204,6 +204,19 @@ post(
     // handler
 }
 ```
+
+Multipart file uploads declare each binary field directly:
+
+```kotlin
+sdk = {
+    operationId = "importDmarcReports"
+    multipartFile("file")
+    response<DmarcImportResponse>()
+}
+```
+
+This emits a required `file` property with JSON Schema format `binary`, sets the request content
+type to `multipart/form-data`, and marks the SDK transport as multipart.
 
 Multiple successful responses are supported:
 

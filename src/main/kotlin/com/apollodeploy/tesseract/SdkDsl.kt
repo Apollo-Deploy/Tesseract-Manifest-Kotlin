@@ -45,6 +45,7 @@ data class SdkRouteConfig(
     val consumes: List<String> = emptyList(),
     val produces: List<String> = emptyList(),
     val sse: Boolean = false,
+    val multipartFiles: Map<String, MultipartFileSpec> = emptyMap(),
 )
 
 class SdkRouteConfigBuilder {
@@ -71,6 +72,7 @@ class SdkRouteConfigBuilder {
     private val pathParams = linkedMapOf<String, ParameterSpec>()
     private val queryParams = linkedMapOf<String, ParameterSpec>()
     private val headerParams = linkedMapOf<String, ParameterSpec>()
+    private val multipartFiles = linkedMapOf<String, MultipartFileSpec>()
     private val requiredHeaders = mutableListOf<RequiredHeaderSpec>()
     private val consumes = linkedSetOf<String>()
     private val produces = linkedSetOf<String>()
@@ -91,6 +93,16 @@ class SdkRouteConfigBuilder {
     ) {
         requestBodyType = typeOf<T>()
         this.transport = transport
+    }
+
+    fun multipartFile(
+        name: String,
+        required: Boolean = true,
+        description: String? = null,
+    ) {
+        require(name.isNotBlank()) { "Multipart file name cannot be blank" }
+        multipartFiles[name] = MultipartFileSpec(required, description)
+        transport = RequestTransport.MULTIPART
     }
 
     /** Supports both named DTOs and generic responses such as `List<Invoice>`. */
@@ -199,6 +211,9 @@ class SdkRouteConfigBuilder {
         require(timeoutMs == null || timeoutMs!! > 0) { "timeoutMs must be greater than zero" }
         require(operationId?.isNotBlank() != false) { "operationId cannot be blank" }
         require(methodName?.isNotBlank() != false) { "methodName cannot be blank" }
+        require(requestBodyType == null || multipartFiles.isEmpty()) {
+            "A route cannot declare both a typed request body and multipart files"
+        }
 
         return SdkRouteConfig(
             operationId = operationId,
@@ -217,6 +232,7 @@ class SdkRouteConfigBuilder {
             returnType = returnType,
             sseReturnType = sseReturnType,
             requestBodyType = requestBodyType,
+            multipartFiles = multipartFiles.toMap(),
             responses = responses.map { ResponseSpec(it.key, it.value) },
             pathParams = pathParams.toMap(),
             queryParams = queryParams.toMap(),

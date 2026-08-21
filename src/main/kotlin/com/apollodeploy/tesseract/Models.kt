@@ -94,6 +94,11 @@ data class ParameterSpec(
     val deprecated: Boolean = false,
 )
 
+data class MultipartFileSpec(
+    val required: Boolean = true,
+    val description: String? = null,
+)
+
 data class RequiredHeaderSpec(
     val name: String,
     val paramName: String,

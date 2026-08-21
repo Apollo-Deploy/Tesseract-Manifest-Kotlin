@@ -43,4 +43,15 @@ class SdkRouteConfigBuilderTest {
 
         assertTrue(config.sse)
     }
+
+    @Test
+    fun `multipart file configures a binary form field`() {
+        val config =
+            SdkRouteConfigBuilder().apply {
+                multipartFile("file")
+            }.build()
+
+        assertEquals(RequestTransport.MULTIPART, config.transport)
+        assertEquals(MultipartFileSpec(required = true), config.multipartFiles.getValue("file"))
+    }
 }
