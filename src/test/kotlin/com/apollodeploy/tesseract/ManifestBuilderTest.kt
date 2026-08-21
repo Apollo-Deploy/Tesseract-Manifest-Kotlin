@@ -101,4 +101,50 @@ class ManifestBuilderTest {
         assertEquals("User", response.getValue("items").jsonObject.getValue("\$ref").jsonPrimitive.content)
         assertTrue("User" in manifest.getValue("definitions").jsonObject)
     }
+
+    @Test
+    fun `emits multipart binary file request schema`() {
+        val route =
+            RegisteredSdkRoute(
+                url = "/projects/:projectId/dmarc/imports",
+                method = "POST",
+                pathParamNames = listOf("projectId"),
+                config =
+                    SdkRouteConfigBuilder().apply {
+                        operationId = "importDmarcReports"
+                        multipartFile("file")
+                    }.build(),
+            )
+
+        val manifest =
+            ManifestBuilder.build(
+                routes = listOf(route),
+                info = ManifestInfo("Signal", "1.0.0"),
+            )
+        val emittedRoute =
+            manifest.getValue("domains").jsonArray.single().jsonObject
+                .getValue("routes").jsonArray.single().jsonObject
+        val schema = emittedRoute.getValue("schema").jsonObject
+        val body = schema.getValue("body").jsonObject
+        val file =
+            body.getValue("properties").jsonObject
+                .getValue("file").jsonObject
+
+        assertEquals("object", body.getValue("type").jsonPrimitive.content)
+        assertEquals("string", file.getValue("type").jsonPrimitive.content)
+        assertEquals("binary", file.getValue("format").jsonPrimitive.content)
+        assertEquals(
+            listOf("file"),
+            body.getValue("required").jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(
+            listOf("multipart/form-data"),
+            schema.getValue("consumes").jsonArray.map { it.jsonPrimitive.content },
+        )
+        assertEquals(
+            "multipart",
+            emittedRoute.getValue("sdk").jsonObject
+                .getValue("transport").jsonPrimitive.content,
+        )
+    }
 }
